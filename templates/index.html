@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TuneTrack - Analyze your Spotify history</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:#fff;min-height:100vh;
+       background:radial-gradient(1200px 600px at 20% -10%,#14532d55,transparent),#0b0b0b}
+  .wrap{max-width:820px;margin:0 auto;padding:48px 20px}
+  h1{font-size:44px;margin:0 0 8px}
+  h1 span{color:#1db954}
+  .sub{color:#b3b3b3;font-size:18px;margin-bottom:32px}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:28px}
+  .step{background:#181818;border:1px solid #262626;border-radius:14px;padding:16px}
+  .step i{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#1db954;color:#000;
+          align-items:center;justify-content:center;font-style:normal;font-weight:700;margin-bottom:8px}
+  .step p{margin:0;color:#ccc;font-size:14px}
+  .drop{display:block;border:2px dashed #3a3a3a;border-radius:16px;padding:36px;text-align:center;
+        cursor:pointer;background:#141414;transition:.2s}
+  .drop:hover,.drop.over{border-color:#1db954;background:#0f1f15}
+  .drop b{display:block;font-size:20px;margin-bottom:6px}
+  .drop small{color:#9a9a9a}
+  #names{margin-top:10px;color:#1db954;font-size:14px;word-break:break-all}
+  input[type=file]{display:none}
+  .row{display:flex;gap:12px;align-items:center;margin-top:18px;flex-wrap:wrap}
+  select{background:#1e1e1e;color:#fff;border:1px solid #333;border-radius:10px;padding:12px}
+  button{background:#1db954;color:#000;border:0;padding:14px 30px;border-radius:30px;font-weight:700;
+         font-size:16px;cursor:pointer;transition:.15s}
+  button:hover{transform:scale(1.04)}
+  .err{background:#4a1818;border:1px solid #7a2a2a;padding:12px 16px;border-radius:10px;margin-bottom:20px}
+  .priv{color:#8a8a8a;font-size:13px;margin-top:22px}
+  #loading{position:fixed;inset:0;background:#0b0b0bee;display:none;flex-direction:column;
+           align-items:center;justify-content:center;gap:16px;z-index:9}
+  .spin{width:54px;height:54px;border:5px solid #2a2a2a;border-top-color:#1db954;border-radius:50%;
+        animation:s 1s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tune<span>Track</span></h1>
+  <div class="sub">Go beyond Spotify Wrapped. Upload your listening history and explore it.</div>
+
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+  <div class="steps">
+    <div class="step"><i>1</i><p>Spotify → Account → Privacy settings → Download your data</p></div>
+    <div class="step"><i>2</i><p>Tick <b>Extended streaming history</b> and confirm the email</p></div>
+    <div class="step"><i>3</i><p>Wait a few days, then download the zip from the email</p></div>
+    <div class="step"><i>4</i><p>Upload it here and explore your dashboard</p></div>
+  </div>
+
+  <form id="f" action="/analyze" method="post" enctype="multipart/form-data">
+    <label class="drop" id="drop">
+      <b>Click or drag your Spotify zip here</b>
+      <small>.zip or the Streaming_History .json files</small>
+      <input id="file" type="file" name="files" accept=".zip,.json" multiple required>
+      <div id="names"></div>
+    </label>
+    <div class="row">
+      <select name="tz">
+        <option value="Asia/Kolkata">India (IST)</option>
+        <option value="UTC">UTC</option>
+        <option value="America/New_York">US Eastern</option>
+        <option value="America/Los_Angeles">US Pacific</option>
+        <option value="Europe/London">UK</option>
+        <option value="Australia/Sydney">Australia (Sydney)</option>
+      </select>
+      <button type="submit">Analyze my history</button>
+    </div>
+  </form>
+
+  <p class="priv">Privacy: your file is processed in memory and is never stored.</p>
+</div>
+
+<div id="loading"><div class="spin"></div><div>Crunching your listening history...</div></div>
+
+<script>
+  const file = document.getElementById("file"), names = document.getElementById("names"),
+        drop = document.getElementById("drop");
+  function show(){ names.textContent = Array.from(file.files).map(f => f.name).join(", "); }
+  file.addEventListener("change", show);
+  ["dragover","dragenter"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave","drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", ev => { file.files = ev.dataTransfer.files; show(); });
+  document.getElementById("f").addEventListener("submit", () => {
+    document.getElementById("loading").style.display = "flex";
+  });
+</script>
+</body>
+</html>

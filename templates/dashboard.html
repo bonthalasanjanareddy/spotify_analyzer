@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your TuneTrack Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:#fff;
+       background:radial-gradient(1100px 500px at 10% -10%,#14532d44,transparent),#0b0b0b}
+  .wrap{max-width:1150px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px}
+  h1{margin:0;font-size:32px}
+  h1 span{color:#1db954}
+  .range{color:#9a9a9a;font-size:14px;margin-top:4px}
+  a{color:#1db954;text-decoration:none}
+  .pills,.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+  .pill,.tab{background:#1a1a1a;color:#ddd;border:1px solid #2c2c2c;border-radius:30px;padding:8px 18px;
+             cursor:pointer;font-size:14px;transition:.15s}
+  .pill:hover,.tab:hover{border-color:#1db954}
+  .pill.on,.tab.on{background:#1db954;color:#000;border-color:#1db954;font-weight:700}
+  .tabs{border-bottom:1px solid #222;padding-bottom:14px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:18px 0 22px}
+  .card{background:linear-gradient(160deg,#1c1c1c,#141414);border:1px solid #262626;border-radius:16px;padding:18px}
+  .card span{color:#9a9a9a;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+  .card b{display:block;font-size:28px;color:#1db954;margin-top:6px;word-break:break-word}
+  .card b.sm{font-size:19px;color:#fff}
+  .panel{background:#141414;border:1px solid #262626;border-radius:16px;padding:18px;margin-bottom:18px}
+  .panel h3{margin:0 0 4px;font-size:17px}
+  .panel p{margin:0 0 10px;color:#9a9a9a;font-size:13px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:850px){.grid2{grid-template-columns:1fr}}
+  .chart{width:100%;height:320px}
+  ul.ins{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+  ul.ins li{background:#1a1a1a;border-left:4px solid #1db954;padding:12px 14px;border-radius:8px;color:#ddd}
+  .seg{display:inline-flex;gap:6px;float:right}
+  .seg button{background:#1d1d1d;color:#ccc;border:1px solid #2e2e2e;border-radius:20px;padding:4px 12px;cursor:pointer}
+  .seg button.on{background:#1db954;color:#000;border-color:#1db954}
+  .moods{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .mcard{background:#1a1a1a;border-radius:12px;padding:14px;border-top:4px solid var(--c)}
+  .mcard small{color:#9a9a9a}
+  .mcard b{display:block;font-size:22px;margin:4px 0}
+  /* NEW: Deep Dive styles */
+  .li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1a1a1a;border-radius:10px;padding:10px 14px;margin-bottom:8px}
+  .li small{display:block;color:#9a9a9a}
+  .li .r{color:#1db954;font-weight:600;text-align:right;white-space:nowrap}
+  .big{font-size:44px;color:#1db954;font-weight:700}
+  .muted{color:#9a9a9a}
+  .sec{display:none}
+  .sec.on{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Tune<span>Track</span> Dashboard</h1>
+      <div class="range" id="range"></div>
+    </div>
+    <a href="/">&larr; Analyze another file</a>
+  </header>
+
+  <div class="pills" id="pills"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab on" data-t="overview">Overview</div>
+    <div class="tab" data-t="music">Artists &amp; Tracks</div>
+    <div class="tab" data-t="habits">Habits</div>
+    <div class="tab" data-t="mood">Mood</div>
+    <div class="tab" data-t="deep">Deep Dive</div>
+  </div>
+
+  <section class="sec on" id="s-overview">
+    <div class="panel"><h3>Your listening over time</h3><p>Hours per month. Hover to see exact values.</p>
+      <div class="chart" id="c-months"></div></div>
+    <div class="panel"><h3>Quick insights</h3><ul class="ins" id="ins"></ul></div>
+  </section>
+
+  <section class="sec" id="s-music">
+    <div class="panel">
+      <div class="seg" id="seg"><button data-n="5">Top 5</button><button data-n="10" class="on">Top 10</button><button data-n="15">Top 15</button></div>
+      <h3>Top artists</h3><p>By total hours listened.</p>
+      <div class="chart" id="c-artists"></div></div>
+    <div class="panel"><h3>Most played tracks</h3><p>By number of plays.</p>
+      <div class="chart" id="c-tracks"></div></div>
+  </section>
+
+  <section class="sec" id="s-habits">
+    <div class="panel"><h3>When do you listen?</h3><p>Weekday vs hour of day. Brighter green means more listening.</p>
+      <div class="chart" id="c-heat" style="height:380px"></div></div>
+    <div class="grid2">
+      <div class="panel"><h3>By hour of day</h3><p>The tallest bar is your peak hour.</p><div class="chart" id="c-hour"></div></div>
+      <div class="panel"><h3>By weekday</h3><p>Which day you listen the most.</p><div class="chart" id="c-wd"></div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="s-mood">
+    <div class="grid2">
+      <div class="panel"><h3>Listening by time-of-day mood</h3>
+        <p>Mood is inferred from when you listen (morning, day, evening, late night).</p>
+        <div class="chart" id="c-mood"></div></div>
+      <div class="panel"><h3>Your top artist in each mood</h3><p>&nbsp;</p><div class="moods" id="moods" style="grid-template-columns:1fr 1fr"></div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="s-deep">
+    <div class="grid2">
+      <div class="panel"><h3>Longest listening streak</h3><p>Most consecutive days with music.</p><div id="streak"></div></div>
+      <div class="panel"><h3>Obsession months</h3><p>Months where one artist took over your listening.</p><div id="obs"></div></div>
+    </div>
+    <div class="panel"><h3>Discovery timeline</h3>
+      <p>When you first heard your top artists. Bigger dot means more hours.</p>
+      <div class="chart" id="c-disc" style="height:400px"></div></div>
+    <div class="grid2">
+      <div class="panel"><h3>Comfort songs</h3><p>Tracks you keep coming back to across many different months.</p><div id="comfort"></div></div>
+      <div class="panel"><h3>Most skipped artists</h3><p>Artists you skip the most (at least 20 plays).</p><div id="skips"></div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const DATA = {{ payload|tojson }};
+const YEARS = ["All", ...Object.keys(DATA).filter(k => k !== "All").sort()];
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const MCOL = ["#f6c744","#1db954","#4f8cff","#9b5de5"];
+const G = "#1db954";
+let year = "All", tab = "overview", topN = 10;
+const cfg = {displayModeBar:false, responsive:true};
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hourLabel = h => (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? " AM" : " PM");
+const HLAB = Array.from({length:24}, (_, i) => hourLabel(i));
+
+function lay(x, y, extra) {
+  const base = {paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)",
+    font:{color:"#e8e8e8", family:"Segoe UI, Arial, sans-serif"},
+    margin:{l:10, r:10, t:10, b:40},
+    hoverlabel:{bgcolor:"#222", font:{color:"#fff"}}};
+  base.xaxis = Object.assign({gridcolor:"#262626", zeroline:false}, x || {});
+  base.yaxis = Object.assign({gridcolor:"#262626", zeroline:false}, y || {});
+  return Object.assign(base, extra || {});
+}
+
+function countUp(el, target, dec, suffix) {
+  const t0 = performance.now(), dur = 700;
+  function f(t) {
+    const p = Math.min((t - t0) / dur, 1);
+    el.textContent = (target * p).toLocaleString(undefined, {minimumFractionDigits:dec, maximumFractionDigits:dec}) + (suffix || "");
+    if (p < 1) requestAnimationFrame(f);
+  }
+  requestAnimationFrame(f);
+}
+
+function drawKpis(d) {
+  const s = d.stats;
+  const items = [
+    ["Total hours", s.hours, 1, ""], ["Total plays", s.plays, 0, ""],
+    ["Unique artists", s.artists, 0, ""], ["Unique tracks", s.tracks, 0, ""],
+    ["Skip rate", s.skip_rate, 1, "%"], ["Night-owl plays", s.night_owl, 1, "%"],
+    ["Top artist", s.top_artist], ["Busiest day", s.busiest_day + " (" + s.busiest_day_hours + " h)"]
+  ];
+  const box = document.getElementById("kpis");
+  box.innerHTML = "";
+  items.forEach((it, i) => {
+    const c = document.createElement("div");
+    c.className = "card";
+    c.innerHTML = "<span>" + it[0] + "</span><b id='k" + i + "'></b>";
+    box.appendChild(c);
+    const b = c.querySelector("b");
+    if (typeof it[1] === "number") countUp(b, it[1], it[2], it[3]);
+    else { b.className = "sm"; b.textContent = it[1]; }
+  });
+  document.getElementById("range").textContent = s.start + "  to  " + s.end;
+}
+
+function drawInsights(d) {
+  const hrs = d.hours, wd = d.weekdays.hours, mh = d.months.hours;
+  const ph = hrs.indexOf(Math.max(...hrs)), pw = wd.indexOf(Math.max(...wd)), pm = mh.indexOf(Math.max(...mh));
+  const share = (d.artists.hours[0] / d.stats.hours * 100).toFixed(0);
+  const list = [
+    "You listen the most around <b>" + hourLabel(ph) + "</b>.",
+    "<b>" + DAYS[pw] + "</b> is your biggest listening day of the week.",
+    "Your peak month was <b>" + d.months.labels[pm] + "</b> with <b>" + mh[pm] + " hours</b>.",
+    "<b>" + esc(d.stats.top_artist) + "</b> alone made up <b>" + share + "%</b> of your listening time.",
+    "You played music on <b>" + d.stats.days_active + "</b> different days, about <b>" + d.stats.avg_minutes + " minutes</b> on each active day."
+  ];
+  document.getElementById("ins").innerHTML = list.map(t => "<li>" + t + "</li>").join("");
+}
+
+function draw(name, d) {
+  if (name === "overview") {
+    Plotly.react("c-months", [{x:d.months.labels, y:d.months.hours, type:"scatter", mode:"lines",
+      fill:"tozeroy", line:{color:G, width:3, shape:"spline"}, fillcolor:"rgba(29,185,84,.18)",
+      hovertemplate:"%{x}<br>%{y} hrs<extra></extra>"}], lay({}, {title:{text:"Hours"}}), cfg);
+    drawInsights(d);
+  }
+  if (name === "music") {
+    const n = d.artists.names.slice(0, topN).reverse(), v = d.artists.hours.slice(0, topN).reverse();
+    document.getElementById("c-artists").style.height = (70 + topN * 30) + "px";
+    Plotly.react("c-artists", [{type:"bar", orientation:"h", x:v, y:n, marker:{color:G},
+      hovertemplate:"%{y}<br>%{x} hrs<extra></extra>"}], lay({title:{text:"Hours"}}, {automargin:true}), cfg);
+    const tn = d.tracks.names.slice(0, 10).reverse(), tv = d.tracks.plays.slice(0, 10).reverse();
+    document.getElementById("c-tracks").style.height = "400px";
+    Plotly.react("c-tracks", [{type:"bar", orientation:"h", x:tv, y:tn, marker:{color:"#4f8cff"},
+      hovertemplate:"%{y}<br>%{x} plays<extra></extra>"}], lay({title:{text:"Plays"}}, {automargin:true}), cfg);
+  }
+  if (name === "habits") {
+    Plotly.react("c-heat", [{type:"heatmap", z:d.heat, x:HLAB, y:DAYS,
+      colorscale:[[0,"#161616"],[0.3,"#0e4a25"],[1,G]], showscale:false,
+      hovertemplate:"%{y} at %{x}<br>%{z} hrs<extra></extra>"}], lay({}, {autorange:"reversed"}), cfg);
+    const mx = Math.max(...d.hours);
+    Plotly.react("c-hour", [{type:"bar", x:HLAB, y:d.hours,
+      marker:{color:d.hours.map(h => h === mx ? G : "#1b5e34")},
+      hovertemplate:"%{x}<br>%{y} hrs<extra></extra>"}], lay({tickangle:-45}, {}), cfg);
+    const wm = Math.max(...d.weekdays.hours);
+    Plotly.react("c-wd", [{type:"bar", x:DAYS.map(x => x.slice(0, 3)), y:d.weekdays.hours,
+      marker:{color:d.weekdays.hours.map(h => h === wm ? G : "#1b5e34")},
+      hovertemplate:"%{x}<br>%{y} hrs<extra></extra>"}], lay({}, {}), cfg);
+  }
+  if (name === "mood") {
+    Plotly.react("c-mood", [{type:"pie", labels:d.moods.names, values:d.moods.hours, hole:0.55,
+      marker:{colors:MCOL}, textinfo:"label+percent", sort:false,
+      hovertemplate:"%{label}<br>%{value} hrs<extra></extra>"}],
+      lay({}, {}, {showlegend:false, margin:{l:10, r:10, t:10, b:10}}), cfg);
+    document.getElementById("moods").innerHTML = d.moods.names.map((m, i) =>
+      "<div class='mcard' style='--c:" + MCOL[i] + "'><small>" + m + "</small><b>" + d.moods.hours[i] +
+      " hrs</b><small>Top: " + esc(d.moods.top[i]) + "</small></div>").join("");
+  }
+  if (name === "deep") {
+    const x = d.deep;
+    document.getElementById("streak").innerHTML =
+      "<div class='big'>" + x.streak.days + " days</div><div class='muted'>" + x.streak.start + " to " + x.streak.end + "</div>";
+
+    document.getElementById("obs").innerHTML = x.obsessions.length ? x.obsessions.map(o =>
+      "<div class='li'><span><b>" + esc(o.artist) + "</b><small>" + o.month + "</small></span><span class='r'>" +
+      o.share + "% of the month</span></div>").join("") : "<div class='muted'>Not enough data.</div>";
+
+    const disc = x.discovery.slice().sort((a, b) => a.first.localeCompare(b.first));
+    Plotly.react("c-disc", [{type:"scatter", mode:"markers",
+      x:disc.map(o => o.first), y:disc.map(o => o.artist),
+      marker:{size:disc.map(o => 10 + Math.sqrt(o.hours) * 3), color:G, opacity:0.8},
+      text:disc.map(o => o.hours + " hrs"),
+      hovertemplate:"%{y}<br>First heard: %{x}<br>%{text}<extra></extra>"}],
+      lay({type:"date"}, {automargin:true, autorange:"reversed"}), cfg);
+
+    document.getElementById("comfort").innerHTML = x.comfort.map(c =>
+      "<div class='li'><span><b>" + esc(c.track) + "</b><small>" + esc(c.artist) + "</small></span><span class='r'>" +
+      c.months + " months · " + c.plays + " plays</span></div>").join("");
+
+    document.getElementById("skips").innerHTML = x.skippers.length ? x.skippers.map(s =>
+      "<div class='li'><span><b>" + esc(s.artist) + "</b><small>" + s.plays + " plays</small></span><span class='r'>" +
+      s.rate + "% skipped</span></div>").join("") : "<div class='muted'>No skip data found.</div>";
+  }
+}
+
+function render() { draw(tab, DATA[year]); }
+
+function showTab(t) {
+  tab = t;
+  document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.t === t));
+  document.querySelectorAll(".sec").forEach(e => e.classList.toggle("on", e.id === "s-" + t));
+  render();
+}
+
+function setYear(y) {
+  year = y;
+  document.querySelectorAll(".pill").forEach(e => e.classList.toggle("on", e.dataset.y === y));
+  drawKpis(DATA[year]);
+  render();
+}
+
+document.getElementById("pills").innerHTML = YEARS.map(y =>
+  "<div class='pill' data-y='" + y + "'>" + (y === "All" ? "All time" : y) + "</div>").join("");
+document.querySelectorAll(".pill").forEach(e => e.addEventListener("click", () => setYear(e.dataset.y)));
+document.querySelectorAll(".tab").forEach(e => e.addEventListener("click", () => showTab(e.dataset.t)));
+document.querySelectorAll("#seg button").forEach(b => b.addEventListener("click", () => {
+  topN = +b.dataset.n;
+  document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+}));
+
+setYear("All");
+</script>
+</body>
+</html>
