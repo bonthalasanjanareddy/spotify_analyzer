@@ -2,7 +2,7 @@
 
 Go beyond Spotify Wrapped. Upload your own Spotify data export and explore **how and when** you listen, across your entire history, in an interactive dashboard.
 
-**🔗 Live demo:** https://tunetrack-1.onrender.com
+**🔗 Live demo:** https://spotify-analyzer-vgl0.onrender.com
 
 > Note: the free server sleeps when idle, so the first load can take up to a minute.
 
